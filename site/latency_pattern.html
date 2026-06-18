@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latency Pattern</title>
+    <style>
+        html,
+        body {
+            width: 440px;
+            height: 24px;
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        canvas {
+            display: block;
+            width: 440px;
+            height: 24px;
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body>
+<canvas id="pattern" width="440" height="24"></canvas>
+
+<script>
+    const canvas = document.getElementById('pattern');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const cellWidth = 10;
+    const cellHeight = 24;
+    const markerColors = ['#00ff00', '#0000ff', '#00ff00', '#0000ff'];
+
+    function checksum8(value) {
+        return (
+            (value & 0xff) ^
+            ((value >>> 8) & 0xff) ^
+            ((value >>> 16) & 0xff) ^
+            ((value >>> 24) & 0xff)
+        ) & 0xff;
+    }
+
+    function drawCell(index, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(index * cellWidth, 0, cellWidth, cellHeight);
+    }
+
+    function drawPattern() {
+        const timestampLow32 = Date.now() >>> 0;
+        const checksum = checksum8(timestampLow32);
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < markerColors.length; i += 1) {
+            drawCell(i, markerColors[i]);
+        }
+
+        for (let bit = 31; bit >= 0; bit -= 1) {
+            const isOne = ((timestampLow32 >>> bit) & 1) === 1;
+            drawCell(4 + (31 - bit), isOne ? '#ffffff' : '#000000');
+        }
+
+        for (let bit = 7; bit >= 0; bit -= 1) {
+            const isOne = ((checksum >>> bit) & 1) === 1;
+            drawCell(36 + (7 - bit), isOne ? '#ffffff' : '#000000');
+        }
+    }
+
+    drawPattern();
+    setInterval(drawPattern, 33);
+</script>
+</body>
+</html>

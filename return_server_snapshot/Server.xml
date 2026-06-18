@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<Server version="8">
+	<Name>OvenMediaEngine</Name>
+	<Type>origin</Type>
+	<IP>*</IP>
+	<PrivacyProtection>false</PrivacyProtection>
+	<StunServer>stun.ovenmediaengine.com:13478</StunServer>
+
+	<Modules>
+		<HTTP2><Enable>true</Enable></HTTP2>
+		<LLHLS><Enable>true</Enable></LLHLS>
+		<P2P><Enable>false</Enable></P2P>
+	</Modules>
+
+	<Bind>
+		<Providers>
+			<RTSPC><WorkerCount>1</WorkerCount></RTSPC>
+			<OVT><WorkerCount>1</WorkerCount></OVT>
+			<RTMP>
+				<Port>1935</Port>
+				<WorkerCount>1</WorkerCount>
+			</RTMP>
+			<SRT>
+				<Port>9999</Port>
+				<WorkerCount>1</WorkerCount>
+			</SRT>
+			<WebRTC>
+				<Signalling>
+					<Port>3333</Port>
+					<TLSPort>3334</TLSPort>
+					<WorkerCount>1</WorkerCount>
+				</Signalling>
+				<IceCandidates>
+					<IceCandidate>221.160.132.103:10000-10000/udp</IceCandidate>
+					<TcpRelay>221.160.132.103:3478</TcpRelay>
+					<TcpForce>false</TcpForce>
+					<TcpRelayWorkerCount>1</TcpRelayWorkerCount>
+				</IceCandidates>
+			</WebRTC>
+		</Providers>
+
+		<Publishers>
+			<OVT>
+				<Port>9000</Port>
+				<WorkerCount>1</WorkerCount>
+			</OVT>
+			<LLHLS>
+				<Port>3333</Port>
+				<TLSPort>3334</TLSPort>
+				<WorkerCount>1</WorkerCount>
+			</LLHLS>
+			<WebRTC>
+				<Signalling>
+					<Port>3333</Port>
+					<TLSPort>3334</TLSPort>
+					<WorkerCount>1</WorkerCount>
+				</Signalling>
+				<IceCandidates>
+					<IceCandidate>221.160.132.103:10000-10000/udp</IceCandidate>
+					<TcpRelay>221.160.132.103:3478</TcpRelay>
+					<TcpForce>false</TcpForce>
+					<TcpRelayWorkerCount>1</TcpRelayWorkerCount>
+				</IceCandidates>
+			</WebRTC>
+		</Publishers>
+	</Bind>
+
+	<VirtualHosts>
+		<VirtualHost include="VHost*.xml" />
+		<VirtualHost>
+			<Name>default</Name>
+			<Distribution>ovenmediaengine.com</Distribution>
+			<Host>
+				<Names><Name>*</Name></Names>
+				<TLS>
+					<CertPath>./cert.crt</CertPath>
+					<KeyPath>./cert.key</KeyPath>
+					<ChainCertPath>./cert.ca-bundle</ChainCertPath>
+				</TLS>
+			</Host>
+
+			<CrossDomains><Url>*</Url></CrossDomains>
+
+			<Applications>
+				<Application>
+					<Name>app</Name>
+					<Type>live</Type>
+					<OutputProfiles>
+						<HWAccels>
+							<Decoder><Enable>false</Enable></Decoder>
+							<Encoder><Enable>false</Enable></Encoder>
+						</HWAccels>
+
+						<OutputProfile>
+							<Name>webrtc_profile</Name>
+							<OutputStreamName>stream_o</OutputStreamName>
+
+							<Playlist>
+								<Name>default</Name>
+								<FileName>master</FileName>
+								<Options>
+									<WebRtcAutoAbr>true</WebRtcAutoAbr>
+									<HLSChunklistPathDepth>0</HLSChunklistPathDepth>
+									<EnableTsPackaging>true</EnableTsPackaging>
+								</Options>
+								<RenditionTemplate>
+									<Name>${Height}p</Name>
+									<VideoTemplate><EncodingType>all</EncodingType></VideoTemplate>
+									<AudioTemplate><EncodingType>all</EncodingType></AudioTemplate>
+								</RenditionTemplate>
+							</Playlist>
+
+							<Encodes>
+								<Video>
+									<Name>video_trans</Name>
+									<Codec>h264</Codec>
+									<Bitrate>5000000</Bitrate>
+									<Framerate>30</Framerate>
+									<Width>1280</Width>
+									<Height>720</Height>
+									<Preset>faster</Preset>
+								</Video>
+								<Audio>
+									<Name>opus_audio</Name>
+									<Codec>opus</Codec>
+									<Bitrate>128000</Bitrate>
+									<Samplerate>48000</Samplerate>
+									<Channel>2</Channel>
+								</Audio>								
+							</Encodes>
+						</OutputProfile>
+					</OutputProfiles>
+					<Providers>
+						<OVT />
+						<WebRTC>
+							<Timeout>30000</Timeout>
+							<CrossDomains><Url>*</Url></CrossDomains>
+						</WebRTC>
+						<RTMP /><SRT /><RTSPPull />
+					</Providers>
+					<Publishers>
+						<AppWorkerCount>1</AppWorkerCount>
+						<StreamWorkerCount>8</StreamWorkerCount>
+						<OVT />
+						<WebRTC>
+							<Timeout>30000</Timeout>
+							<Rtx>false</Rtx>
+							<Ulpfec>false</Ulpfec>
+							<JitterBuffer>false</JitterBuffer>
+							<CreateDefaultPlaylist>true</CreateDefaultPlaylist>
+						</WebRTC>
+						<LLHLS>
+							<OriginMode>true</OriginMode>
+							<ChunkDuration>0.5</ChunkDuration>
+							<PartHoldBack>1.5</PartHoldBack>
+							<SegmentDuration>6</SegmentDuration>
+							<SegmentCount>10</SegmentCount>
+							<CrossDomains><Url>*</Url></CrossDomains>
+							<CreateDefaultPlaylist>true</CreateDefaultPlaylist>
+						</LLHLS>
+					</Publishers>
+				</Application>
+			</Applications>
+		</VirtualHost>
+	</VirtualHosts>
+</Server>

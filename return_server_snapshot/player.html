@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/ovenplayer/dist/ovenplayer.js"></script>
+</head>
+<body>
+    <div id="player"></div>
+    <script>
+        const player = OvenPlayer.create('player', {
+            sources: [{
+                type: 'webrtc',
+                file: 'ws://127.0.0.1:3333/app/stream_o' // 127.0.0.1로 시도
+            }]
+        });
+    </script>
+</body>
+</html>

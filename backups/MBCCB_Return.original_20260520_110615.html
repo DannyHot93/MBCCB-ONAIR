@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MBC충북 Return PGM</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <script src="https://cdn.jsdelivr.net/npm/ovenplayer/dist/ovenplayer.js"></script>
+    <style>
+        :root { --mbc-red: #ff0000; --dark-bg: #0f0f0f; --panel-bg: #1e1e1e; }
+        
+        body { 
+            margin: 0; padding: 0; background-color: var(--dark-bg); color: #ffffff; 
+            font-family: 'Pretendard', sans-serif; 
+            /* 모바일에서 전체 스크롤이 가능하도록 수정 */
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .main-wrapper { 
+            display: flex; flex-direction: row; flex-wrap: nowrap; 
+            max-width: 1800px; margin: 0 auto; gap: 20px; padding: 20px; box-sizing: border-box; 
+            min-height: 100vh; align-items: flex-start;
+        }
+        
+        .video-section { flex: 3; transition: flex 0.3s ease; min-width: 0; position: relative; }
+        .video-section.full-width { flex: 10; } 
+
+        .header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+        .live-dot { width: 10px; height: 10px; background-color: var(--mbc-red); border-radius: 50%; animation: blink 1s infinite; }
+        h1 { font-size: 1.5rem; margin: 0; font-weight: 700; }
+        
+        .player-container { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: #000; }
+        #player { width: 100%; height: 100%; }
+        
+        #reconnect-layer {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 100; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid var(--mbc-red);
+            border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px;
+        }
+
+        .info-panel { margin-top: 20px; padding: 20px; background: var(--panel-bg); border-radius: 12px; border-left: 4px solid var(--mbc-red); }
+        .info-title { font-weight: 700; font-size: 1.1rem; color: var(--mbc-red); margin-bottom: 8px; display: block; }
+        .info-text { font-size: 1.05rem; color: #ddd; margin: 0; line-height: 1.7; }
+
+        /* 채팅 섹션 수정: 모바일 스크롤 대응 */
+        .chat-section { 
+            flex: 1.2; min-width: 350px; height: 92vh; 
+            display: flex; flex-direction: column; transition: all 0.3s ease; 
+        }
+        .chat-section.hidden { display: none; }
+        .chat-container { 
+            flex: 1; background: var(--panel-bg); border-radius: 12px; 
+            overflow: hidden; border: 1px solid #333; 
+        }
+
+        .button-wrapper { margin-top: 20px; }
+        .toggle-btn { 
+            width: 100%; padding: 12px; border: 1px solid #444; border-radius: 8px; 
+            background: #333; color: white; cursor: pointer; font-weight: 600; font-size: 1rem;
+        }
+        .toggle-btn.active { background: var(--mbc-red); border-color: var(--mbc-red); }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* 모바일 대응 미디어 쿼리 강화 */
+        @media (max-width: 1200px) {
+            .main-wrapper { flex-direction: column; padding: 10px; height: auto; }
+            .video-section, .chat-section { width: 100%; flex: none; }
+            .chat-section { 
+                height: 550px; /* 모바일에서 채팅창 높이 확보 */
+                margin-top: 10px;
+                margin-bottom: 30px;
+                overflow: visible; /* 부모 스크롤 허용 */
+            }
+            /* 모바일에서 채팅창 내부 스크롤이 먹히도록 설정 */
+            .chat-container { height: 100%; min-height: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="video-section" id="video-section">
+        <div class="header">
+            <div class="live-dot"></div>
+            <h1>MBC충북 Return PGM</h1>
+        </div>
+        
+        <div class="player-container">
+            <div id="player"></div>
+            <div id="reconnect-layer">
+                <div class="spinner"></div>
+                <div style="font-size: 1.2rem; font-weight: 600;">방송 신호를 기다리는 중...</div>
+                <div style="font-size: 0.9rem; color: #888; margin-top: 10px;">자동으로 연결을 시도하고 있습니다.</div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <span class="info-title">🎧 오디오 청취 안내</span>
+            <p class="info-text">
+                스테레오 오디오를 송출 중입니다.<br>
+                <strong> L (좌측) 이어폰  :  방송 PGM</strong><br>
+                <strong> R (우측) 이어폰  :  인터컴</strong><br>
+            </p>
+            <p class="info-sub">* 원활한 모니터링을 위해 이어폰/헤드셋 사용 권장.</p>
+        </div>
+
+        <div class="button-wrapper">
+            <button class="toggle-btn active" id="chat-toggle" onclick="toggleChat()">채팅창 숨기기</button>
+        </div>
+    </div>
+
+    <div class="chat-section" id="chat-section">
+        <div class="chat-container">
+            <script src="https://minnit.chat/js/embed.js?c=1772345192" defer></script>
+            <span class="minnit-chat-sembed" data-chatname="https://organizations.minnit.chat/290549116073723/c/Main?embed" data-style="width:100%; height:100%; min-height:500px;">Chat</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const autoDetectedIp = window.location.hostname;
+
+    const player = OvenPlayer.create('player', {
+        autoStart: true,
+        controls: true,
+        lowLatency: true,
+        webrtcConfig: {
+            timeoutMaxRetries: 10,
+            connectionTimeout: 10000,
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        },
+        sources: [{ 
+            type: 'webrtc', 
+            file: `ws://${autoDetectedIp}:3333/app/stream_o` 
+        }]
+    });
+
+    player.on('error', function(error) {
+        console.log('연결 끊김 감지');
+        document.getElementById('reconnect-layer').style.display = 'flex';
+        setTimeout(() => { location.reload(); }, 3000);
+    });
+
+    setTimeout(() => {
+        if (player.getState() !== 'playing') {
+            document.getElementById('reconnect-layer').style.display = 'flex';
+            location.reload();
+        }
+    }, 10000);
+
+    function toggleChat() {
+        const chatSection = document.getElementById('chat-section');
+        const videoSection = document.getElementById('video-section');
+        const toggleBtn = document.getElementById('chat-toggle');
+        
+        if (chatSection.classList.contains('hidden')) {
+            chatSection.classList.remove('hidden');
+            videoSection.classList.remove('full-width');
+            toggleBtn.innerText = '채팅창 숨기기';
+            toggleBtn.classList.add('active');
+        } else {
+            chatSection.classList.add('hidden');
+            videoSection.classList.add('full-width');
+            toggleBtn.innerText = '채팅창 보이기';
+            toggleBtn.classList.remove('active');
+        }
+        setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 310);
+    }
+</script>
+</body>
+</html>

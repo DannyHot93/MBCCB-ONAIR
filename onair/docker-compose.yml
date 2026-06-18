@@ -1,0 +1,50 @@
+services:
+  onair-ome:
+    image: ovenmedialabs/ovenmediaengine:latest
+    container_name: onair-ome
+    restart: unless-stopped
+    ports:
+      - "${ONAIR_OME_RTMP_PORT:-11935}:1935/tcp"
+      - "${ONAIR_OME_LLHLS_PORT:-13333}:3333/tcp"
+    volumes:
+      - ./ome/Server.xml:/opt/ovenmediaengine/bin/origin_conf/Server.xml:ro
+    environment:
+      OME_HOST_IP: "${ONAIR_OME_HOST_IP:-127.0.0.1}"
+    networks:
+      - onair-net
+
+  onair-web:
+    image: node:20-alpine
+    container_name: onair-web
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.js"]
+    ports:
+      - "${ONAIR_WEB_PORT:-18080}:18080/tcp"
+    volumes:
+      - ./web:/app:ro
+    environment:
+      SERVICE_NAME: "${SERVICE_NAME:-ONAIR}"
+      STREAM_APP: "${STREAM_APP:-onair}"
+      STREAM_NAME: "${STREAM_NAME:-onair}"
+      PORT: "18080"
+      ONAIR_PUBLIC_BASE_URL: "${ONAIR_PUBLIC_BASE_URL:-http://localhost:18080}"
+      ONAIR_LLHLS_PLAYLIST_URL: "${ONAIR_LLHLS_PLAYLIST_URL:-http://localhost:13333/onair/onair/master.m3u8}"
+      ONAIR_STATUS_PLAYLIST_URL: "${ONAIR_STATUS_PLAYLIST_URL:-http://onair-ome:3333/onair/onair/master.m3u8}"
+      ONAIR_STATUS_STALE_SECONDS: "${ONAIR_STATUS_STALE_SECONDS:-20}"
+      ONAIR_OME_HOST: "${ONAIR_OME_HOST:-onair-ome}"
+      ONAIR_ENABLE_AUTH: "${ONAIR_ENABLE_AUTH:-true}"
+      ONAIR_ACCESS_TOKEN: "${ONAIR_ACCESS_TOKEN:-}"
+      ONAIR_ADMIN_TOKEN: "${ONAIR_ADMIN_TOKEN:-}"
+      ONAIR_ALLOWED_IPS: "${ONAIR_ALLOWED_IPS:-}"
+      ONAIR_ALLOWED_ORIGINS: "${ONAIR_ALLOWED_ORIGINS:-}"
+      ONAIR_MAX_VIEWERS: "${ONAIR_MAX_VIEWERS:-}"
+      ONAIR_LOG_LEVEL: "${ONAIR_LOG_LEVEL:-info}"
+    depends_on:
+      - onair-ome
+    networks:
+      - onair-net
+
+networks:
+  onair-net:
+    name: onair-net

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{SERVICE_NAME}}</title>
+  <link rel="stylesheet" href="/public/onair.css">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">LIVE</p>
+        <h1>{{SERVICE_NAME}}</h1>
+      </div>
+      <span class="live-badge" id="liveBadge">방송 신호 준비 중</span>
+    </header>
+
+    <section class="player-panel" aria-label="ONAIR player">
+      <div class="video-frame">
+        <video id="onairVideo" playsinline webkit-playsinline preload="metadata"></video>
+        <div class="state-layer" id="stateLayer">
+          <div class="spinner" aria-hidden="true"></div>
+          <strong id="stateTitle">방송 신호 준비 중</strong>
+          <span id="stateMessage">ONAIR 신호가 들어오면 자동으로 연결합니다.</span>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <button type="button" id="reconnectBtn">다시 연결</button>
+        <button type="button" id="fullscreenBtn">전체화면</button>
+        <button type="button" id="muteBtn">음소거</button>
+      </div>
+    </section>
+
+    <section class="status-panel">
+      <div>
+        <span class="label">상태</span>
+        <strong id="statusText">방송 신호 준비 중</strong>
+      </div>
+      <div>
+        <span class="label">네트워크</span>
+        <strong id="networkText">확인 중</strong>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.ONAIR_CONFIG = {{CLIENT_CONFIG_JSON}};
+  </script>
+  <script src="/public/onair.js" defer></script>
+</body>
+</html>
+

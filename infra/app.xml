@@ -1,0 +1,15 @@
+<Application>
+    <Name>app</Name>
+    <Type>live</Type>
+
+    <Providers>
+        <RTMP>
+            <Port>1935</Port>
+        </RTMP>
+    </Providers>
+
+    <Publishers>
+        <LLHLS />
+        <WebRTC />
+    </Publishers>
+</Application>

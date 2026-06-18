@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MBC충북 Return PGM</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <script src="https://cdn.jsdelivr.net/npm/ovenplayer/dist/ovenplayer.js"></script>
+    <style>
+        :root {
+            --mbc-red: #ff0000;
+            --dark-bg: #0f0f0f;
+            --panel-bg: #1e1e1e;
+            --panel-soft: #252525;
+            --line: #3a3a3a;
+            --text-muted: #b8b8b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.app-fullscreen-active {
+            overflow: hidden;
+        }
+
+        button, input { font: inherit; }
+
+        .main-wrapper {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            width: 100%;
+            max-width: 1700px;
+            margin: 0 auto;
+            gap: 14px;
+            padding: 12px 20px 16px;
+            height: 100vh;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+
+        .video-section {
+            flex: 3;
+            width: 100%;
+            transition: flex 0.3s ease;
+            min-width: 0;
+            position: relative;
+        }
+
+        .video-section.full-width { flex: 10; }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(260px, 2.25fr) minmax(280px, 0.95fr);
+            gap: clamp(10px, 1.4vw, 20px);
+            align-items: stretch;
+            height: calc(100vh - 66px);
+            min-height: 0;
+        }
+
+        .content-grid.chat-hidden {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .content-grid.chat-hidden .chat-section {
+            display: none;
+        }
+
+        .left-stack {
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--mbc-red);
+            border-radius: 50%;
+            animation: blink 1s infinite;
+            flex: 0 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .player-container {
+            position: relative;
+            width: 100%;
+            max-height: calc(100vh - 370px);
+            aspect-ratio: 16 / 9;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: #000;
+        }
+
+        #player {
+            width: 100%;
+            height: 100%;
+        }
+
+        #player .op-controls-playpause,
+        #player .op-playpause,
+        #player .op-button[data-control="play"],
+        #player .op-button[data-control="pause"],
+        #player button[aria-label*="Play"],
+        #player button[aria-label*="Pause"],
+        #player button[aria-label*="재생"],
+        #player button[aria-label*="일시"] {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
+        .player-container.app-fullscreen #player .op-controls,
+        .player-container.app-fullscreen #player .op-controlbar,
+        .player-container.app-fullscreen #player .op-controls-container,
+        .player-container.app-fullscreen #player .op-layer,
+        .player-container.app-fullscreen #player .op-bigbutton,
+        .player-container.app-fullscreen #player .op-big-play-button,
+        .player-container.app-fullscreen #player .op-controls-playpause,
+        .player-container.app-fullscreen #player .op-playpause,
+        .player-container.app-fullscreen #player .op-button,
+        .player-container.app-fullscreen #player button {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        .audio-mode-layer,
+        #reconnect-layer {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 90;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 20px;
+        }
+
+        #reconnect-layer {
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.86);
+        }
+
+        .audio-mode-layer.visible { display: flex; }
+
+        .stream-info-overlay {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 80;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px 10px;
+            max-width: calc(100% - 24px);
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: #fff;
+            font-size: 0.82rem;
+            line-height: 1.35;
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.85);
+        }
+
+        .stream-info-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .stream-info-row + .stream-info-row::before {
+            content: "|";
+            margin-right: 4px;
+            color: rgba(255,255,255,0.34);
+            font-weight: 400;
+        }
+
+        .stream-info-label { color: #b8b8b8; }
+
+        .stream-info-value {
+            color: #fff;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .start-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 105;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.72);
+            padding: 20px;
+        }
+
+        .start-layer.hidden { display: none; }
+
+        .start-btn {
+            min-width: 180px;
+            min-height: 52px;
+            padding: 14px 22px;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 8px;
+            background: var(--mbc-red);
+            color: #fff;
+            font-weight: 800;
+            font-size: 1.08rem;
+            cursor: pointer;
+        }
+
+        .start-sub {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+
+        .fullscreen-row {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .mobile-tabs {
+            display: none;
+        }
+
+        .tab-btn {
+            min-height: 34px;
+            padding: 7px 14px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #333;
+            color: #fff;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .tab-btn.active {
+            background: var(--mbc-red);
+            border-color: var(--mbc-red);
+        }
+
+        .fullscreen-btn {
+            position: static;
+            min-height: 34px;
+            padding: 7px 12px;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 8px;
+            background: #1b1b1b;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .chat-toggle-btn[aria-expanded="false"] {
+            background: var(--mbc-red);
+            border-color: var(--mbc-red);
+        }
+
+        .exit-fullscreen-btn {
+            display: none;
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            z-index: 120;
+            min-height: 40px;
+            padding: 10px 14px;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 8px;
+            background: rgba(20, 20, 20, 0.88);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .player-container:fullscreen .exit-fullscreen-btn,
+        .player-container:-webkit-full-screen .exit-fullscreen-btn,
+        .player-container.app-fullscreen .exit-fullscreen-btn {
+            display: block;
+        }
+
+        .player-container:fullscreen .fullscreen-btn,
+        .player-container:-webkit-full-screen .fullscreen-btn,
+        .player-container.app-fullscreen .fullscreen-btn {
+            display: none;
+        }
+
+        .player-container:fullscreen,
+        .player-container:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            aspect-ratio: auto;
+            border-radius: 0;
+        }
+
+        .player-container.app-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            aspect-ratio: auto;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .player-container.app-fullscreen #player {
+            width: 100%;
+            height: 100%;
+        }
+
+        .fullscreen-btn:hover,
+        .exit-fullscreen-btn:hover {
+            background: #000;
+            border-color: rgba(255,255,255,0.45);
+        }
+
+        .audio-mode-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .audio-mode-sub {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #333;
+            border-top: 4px solid var(--mbc-red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        .control-panel,
+        .info-panel {
+            margin-top: 8px;
+            padding: 12px 16px;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid #303030;
+        }
+
+        .info-panel { border-left: 4px solid var(--mbc-red); }
+
+        .info-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--mbc-red);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .info-text {
+            font-size: 0.96rem;
+            color: #ddd;
+            margin: 0;
+            line-height: 1.48;
+        }
+
+        .info-sub {
+            margin: 5px 0 0;
+            color: #999;
+            font-size: 0.84rem;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .control-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .status-pill {
+            min-width: 92px;
+            text-align: center;
+            padding: 7px 10px;
+            border-radius: 999px;
+            background: #2d2d2d;
+            color: #ddd;
+            border: 1px solid var(--line);
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .status-pill.audio { background: #15392e; border-color: #236d57; color: #c9fff0; }
+        .status-pill.video { background: #3a2020; border-color: #7a2d2d; color: #ffd7d7; }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 0;
+        }
+
+        .mode-btn,
+        .toggle-btn {
+            width: 100%;
+            min-height: 34px;
+            padding: 7px 10px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0;
+        }
+
+        .mode-btn:hover,
+        .toggle-btn:hover { border-color: #777; background: #3a3a3a; }
+
+        .mode-btn.active,
+        .toggle-btn.active {
+            background: var(--mbc-red);
+            border-color: var(--mbc-red);
+        }
+
+        .mode-subtext {
+            display: block;
+            margin-top: 2px;
+            font-size: 0.78em;
+            line-height: 1.15;
+            opacity: 0.9;
+        }
+
+
+        .chat-section {
+            min-width: 0;
+            height: 100%;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .chat-section.hidden { display: none; }
+
+        .chat-container {
+            flex: 1;
+            min-height: 0;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .button-wrapper {
+            margin-bottom: 8px;
+            flex: 0 0 auto;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 760px), ((max-height: 520px) and (orientation: landscape)) {
+            .main-wrapper {
+                flex-direction: column;
+                padding: 10px;
+                height: auto;
+            }
+
+            .content-grid {
+                display: block;
+                height: auto;
+            }
+
+            .left-stack,
+            .chat-section {
+                width: 100%;
+                min-width: 0;
+                flex: none;
+            }
+
+            .player-container {
+                max-height: none;
+            }
+
+            .content-grid.show-monitor .chat-section {
+                display: flex;
+            }
+
+            .content-grid.show-chat .chat-section {
+                display: flex;
+            }
+
+            .content-grid.chat-hidden .chat-section {
+                display: none;
+            }
+
+            .chat-section {
+                height: 92vh;
+                min-height: 640px;
+                margin-top: 10px;
+                margin-bottom: 24px;
+                overflow: visible;
+            }
+
+            .chat-container {
+                height: 100%;
+                min-height: 640px;
+            }
+        }
+
+        @media (max-width: 700px), ((max-height: 520px) and (orientation: landscape)) {
+            h1 { font-size: 1.25rem; }
+
+            .main-wrapper { gap: 10px; width: 100%; }
+            .header { margin-bottom: 10px; }
+            .control-panel { margin-top: 10px; padding: 12px; }
+            .control-header { margin-bottom: 10px; }
+            .mode-buttons {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                margin-bottom: 0;
+            }
+            .mode-btn {
+                min-height: 48px;
+                padding: 9px 8px;
+                font-size: 0.92rem;
+                line-height: 1.25;
+            }
+            .status-pill { display: none; }
+            .info-panel {
+                display: block;
+                margin-top: 10px;
+                padding: 12px;
+            }
+            .info-title {
+                font-size: 0.95rem;
+                margin-bottom: 4px;
+            }
+            .info-text {
+                font-size: 0.9rem;
+                line-height: 1.45;
+            }
+            .info-sub {
+                margin-top: 5px;
+                font-size: 0.78rem;
+            }
+            .button-wrapper { margin-top: 10px; }
+            .toggle-btn { min-height: 40px; padding: 9px; }
+            .stream-info-overlay {
+                top: 8px;
+                right: 8px;
+                max-width: calc(100% - 16px);
+                padding: 0;
+                gap: 4px 7px;
+                font-size: 0.72rem;
+            }
+        }
+
+        @media (max-width: 520px), ((max-height: 520px) and (orientation: landscape)) {
+            .mobile-tabs {
+                display: flex;
+                gap: 8px;
+                min-width: 0;
+                margin-bottom: 0;
+                flex: 1 1 100%;
+            }
+
+            .mobile-tabs .tab-btn {
+                flex: 1;
+            }
+
+            .fullscreen-row {
+                flex-wrap: wrap;
+                justify-content: space-between;
+            }
+
+            .fullscreen-btn {
+                display: block;
+                flex: 1 1 100%;
+                min-height: 38px;
+            }
+
+            .chat-toggle-btn { display: none; }
+
+            .content-grid.show-monitor .chat-section {
+                display: none;
+            }
+
+            .content-grid.show-chat .control-panel,
+            .content-grid.show-chat .info-panel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+    <div class="video-section" id="video-section">
+        <div class="header">
+            <div class="live-dot"></div>
+            <h1>MBC충북 Return PGM</h1>
+        </div>
+
+        <div class="content-grid show-monitor">
+            <div class="left-stack">
+                <div class="player-container">
+                    <div id="player"></div>
+                    <div class="stream-info-overlay" aria-live="polite">
+                        <div class="stream-info-row">
+                            <span class="stream-info-label">영상</span>
+                            <span class="stream-info-value" id="stream-resolution">-</span>
+                        </div>
+                        <div class="stream-info-row">
+                            <span class="stream-info-label">지연</span>
+                            <span class="stream-info-value" id="stream-latency">기준 신호 필요</span>
+                        </div>
+                    </div>
+                    <div class="audio-mode-layer" id="audio-mode-layer">
+                        <div class="audio-mode-title">오디오 모드로 수신 중</div>
+                        <div class="audio-mode-sub">모바일 데이터 절감을 위해 영상 트랙을 최소화하고<br>PGM/인터컴 오디오를 계속 모니터링합니다.</div>
+                    </div>
+                    <div class="start-layer" id="start-layer">
+                        <button type="button" class="start-btn" onclick="startBroadcast()">방송 보기</button>
+                        <div class="start-sub">버튼을 누르면 영상과 오디오가 함께 재생됩니다.</div>
+                    </div>
+                    <button type="button" class="exit-fullscreen-btn" id="exit-fullscreen-btn">전체화면 해제</button>
+                    <div id="reconnect-layer">
+                        <div class="spinner"></div>
+                        <div style="font-size: 1.2rem; font-weight: 600;">방송 신호를 기다리는 중...</div>
+                        <div style="font-size: 0.9rem; color: #888; margin-top: 10px;">자동으로 연결을 시도하고 있습니다.</div>
+                    </div>
+                </div>
+                <div class="fullscreen-row">
+                    <div class="mobile-tabs" role="tablist" aria-label="모바일 보기 전환">
+                        <button type="button" class="tab-btn active" id="monitor-tab" onclick="setMobileTab('monitor')">모니터링</button>
+                        <button type="button" class="tab-btn" id="chat-tab" onclick="setMobileTab('chat')">채팅창</button>
+                    </div>
+                    <button type="button" class="fullscreen-btn chat-toggle-btn" id="chat-toggle-btn" onclick="toggleChat()" aria-controls="chat-section" aria-expanded="true">채팅창 숨기기</button>
+                    <button type="button" class="fullscreen-btn" id="fullscreen-btn">전체화면 보기</button>
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-header">
+                        <div class="control-title">모니터링 제어</div>
+                        <div class="status-pill video" id="mode-status">영상 모드</div>
+                    </div>
+
+                    <div class="mode-buttons" role="group" aria-label="수신 모드 선택">
+                        <button type="button" class="mode-btn active" id="video-mode-btn" onclick="setReceiveMode('video')">영상 모드</button>
+                        <button type="button" class="mode-btn" id="audio-mode-btn" onclick="setReceiveMode('audio')">오디오 모드<span class="mode-subtext">(데이터 절약)</span></button>
+                    </div>
+                </div>
+
+                <div class="info-panel">
+                    <span class="info-title">오디오 청취 안내</span>
+                    <p class="info-text">
+                        스테레오 오디오를 송출 중입니다.<br>
+                        <strong>L (좌측) 이어폰 : 방송 PGM</strong><br>
+                        <strong>R (우측) 이어폰 : 인터컴</strong><br>
+                    </p>
+                    <p class="info-sub">* 원활한 모니터링을 위해 이어폰/헤드셋 사용 권장.</p>
+                </div>
+            </div>
+
+            <div class="chat-section" id="chat-section">
+                <div class="chat-container">
+                    <script src="https://minnit.chat/js/embed.js?c=1772345192" defer></script>
+                    <span class="minnit-chat-sembed" data-chatname="https://organizations.minnit.chat/290549116073723/c/Main?embed" data-style="width:100%; height:100%; min-height:640px;">Chat</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const autoDetectedIp = window.location.hostname;
+    const streamUrl = `ws://${autoDetectedIp}:3333/app/stream_o`;
+
+    let player = null;
+    let currentMode = 'video';
+    let reconnectTimer = null;
+    let startupWatchTimer = null;
+    let startupRecoveryCount = 0;
+    const maxStartupRecoveries = 2;
+    let isSwitchingMode = false;
+    let streamInfoTimer = null;
+    let videoFrameCallbackId = null;
+    let latestFrameMetadata = null;
+    let latencyPatternCanvas = null;
+    let latencyPatternCtx = null;
+    let latestPatternLatencyMs = null;
+    let latestPatternReadStatus = '패턴 없음';
+
+    const reconnectLayer = document.getElementById('reconnect-layer');
+    const playerContainer = document.querySelector('.player-container');
+    const audioModeLayer = document.getElementById('audio-mode-layer');
+    const modeStatus = document.getElementById('mode-status');
+    const videoModeBtn = document.getElementById('video-mode-btn');
+    const audioModeBtn = document.getElementById('audio-mode-btn');
+    const startLayer = document.getElementById('start-layer');
+    const contentGrid = document.querySelector('.content-grid');
+    const chatSection = document.getElementById('chat-section');
+    const chatToggleBtn = document.getElementById('chat-toggle-btn');
+    const monitorTab = document.getElementById('monitor-tab');
+    const chatTab = document.getElementById('chat-tab');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const exitFullscreenBtn = document.getElementById('exit-fullscreen-btn');
+    const streamResolution = document.getElementById('stream-resolution');
+    const streamLatency = document.getElementById('stream-latency');
+    let isChatVisible = true;
+
+    function buildPlayerConfig(mode) {
+        const config = {
+            autoStart: true,
+            controls: false,
+            showBigPlayButton: false,
+            lowLatency: true,
+            mute: false,
+            webrtcConfig: {
+                timeoutMaxRetries: 10,
+                connectionTimeout: 10000,
+                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+            },
+            sources: [{ type: 'webrtc', file: streamUrl }]
+        };
+        return config;
+    }
+
+    function createPlayer(mode, isAutoRecovery) {
+        if (!isAutoRecovery) {
+            startupRecoveryCount = 0;
+        }
+
+        currentMode = mode;
+        isSwitchingMode = true;
+        clearReconnectTimer();
+        clearStartupWatchTimer();
+        hideReconnectLayer();
+        updateModeUi(mode);
+        removePlayer();
+
+        player = OvenPlayer.create('player', buildPlayerConfig(mode));
+
+        player.on('ready', function() {
+            lockLivePlaybackControls();
+            applyAudioOnlyFallbackIfNeeded();
+            scheduleStartupWatch();
+            startVideoFrameMetadataTracking();
+            updateStreamInfoOverlay();
+            startLayer.classList.add('hidden');
+            isSwitchingMode = false;
+        });
+
+        player.on('stateChanged', function() {
+            lockLivePlaybackControls();
+            applyAudioOnlyFallbackIfNeeded();
+            updateStreamInfoOverlay();
+        });
+
+        player.on('error', function(error) {
+            console.warn('OvenPlayer error:', error);
+            if (!isSwitchingMode) {
+                showReconnectAndReload();
+            }
+        });
+
+        setTimeout(function() {
+            lockLivePlaybackControls();
+            applyAudioOnlyFallbackIfNeeded();
+            isSwitchingMode = false;
+        }, 700);
+
+        scheduleStartupWatch();
+    }
+
+    function removePlayer() {
+        if (!player) return;
+        stopVideoFrameMetadataTracking();
+        try {
+            if (typeof player.remove === 'function') player.remove();
+            else if (typeof player.destroy === 'function') player.destroy();
+        } catch (error) {
+            console.warn('Player cleanup warning:', error);
+        }
+        player = null;
+        latestFrameMetadata = null;
+        const playerRoot = document.getElementById('player');
+        if (playerRoot) playerRoot.innerHTML = '';
+        updateStreamInfoOverlay();
+    }
+
+    function scheduleStartupWatch() {
+        clearStartupWatchTimer();
+        startupWatchTimer = setTimeout(function() {
+            if (!player || isSwitchingMode) return;
+            const state = typeof player.getState === 'function' ? player.getState() : '';
+            if (state !== 'playing') {
+                recoverStalledStartup();
+            }
+        }, 6000);
+    }
+
+    function recoverStalledStartup() {
+        if (startupRecoveryCount < maxStartupRecoveries) {
+            startupRecoveryCount += 1;
+            reconnectLayer.style.display = 'flex';
+            setTimeout(function() {
+                createPlayer(currentMode, true);
+            }, 500);
+            return;
+        }
+
+        showReconnectAndReload();
+    }
+
+    function showReconnectAndReload() {
+        reconnectLayer.style.display = 'flex';
+        clearReconnectTimer();
+        reconnectTimer = setTimeout(function() {
+            location.reload();
+        }, 3000);
+    }
+
+    function clearReconnectTimer() {
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+
+    function clearStartupWatchTimer() {
+        if (startupWatchTimer) clearTimeout(startupWatchTimer);
+        startupWatchTimer = null;
+    }
+
+    function hideReconnectLayer() {
+        reconnectLayer.style.display = 'none';
+    }
+
+    function updateModeUi(mode) {
+        const isAudio = mode === 'audio';
+        videoModeBtn.classList.toggle('active', !isAudio);
+        audioModeBtn.classList.toggle('active', isAudio);
+        modeStatus.textContent = isAudio ? '오디오 모드' : '영상 모드';
+        modeStatus.classList.toggle('audio', isAudio);
+        modeStatus.classList.toggle('video', !isAudio);
+        audioModeLayer.classList.toggle('visible', isAudio);
+    }
+
+    function setReceiveMode(mode) {
+        currentMode = mode;
+        updateModeUi(mode);
+
+        if (!player) return;
+        if (isSwitchingMode) return;
+
+        if (mode === 'audio') {
+            applyAudioOnlyFallbackIfNeeded();
+        } else {
+            restoreVideoElementVisibility();
+        }
+    }
+
+    function lockLivePlaybackControls() {
+        if (!player || typeof player.getMediaElement !== 'function') return;
+
+        const mediaElement = player.getMediaElement();
+        if (!mediaElement) return;
+
+        mediaElement.playsInline = true;
+        mediaElement.setAttribute('playsinline', '');
+        mediaElement.controls = false;
+        mediaElement.muted = false;
+
+        if (typeof mediaElement.play === 'function' && mediaElement.paused) {
+            mediaElement.play().catch(function() {});
+        }
+
+        mediaElement.addEventListener('pause', function() {
+            if (!isSwitchingMode && typeof mediaElement.play === 'function') {
+                mediaElement.play().catch(function() {});
+            }
+        });
+    }
+
+    function applyAudioOnlyFallbackIfNeeded() {
+        if (currentMode !== 'audio' || !player || typeof player.getMediaElement !== 'function') return;
+
+        const mediaElement = player.getMediaElement();
+        if (!mediaElement) return;
+
+        mediaElement.style.opacity = '0.01';
+    }
+
+    function restoreVideoElementVisibility() {
+        if (!player || typeof player.getMediaElement !== 'function') return;
+        const mediaElement = player.getMediaElement();
+        if (mediaElement) mediaElement.style.opacity = '';
+    }
+
+    function startBroadcast() {
+        createPlayer(currentMode);
+    }
+
+    function getMediaElement() {
+        if (!player || typeof player.getMediaElement !== 'function') return null;
+        return player.getMediaElement();
+    }
+
+    function requestElementFullscreen(target) {
+        if (!target) return false;
+
+        const requestFullscreen =
+            target.requestFullscreen ||
+            target.webkitRequestFullscreen ||
+            target.mozRequestFullScreen ||
+            target.msRequestFullscreen;
+
+        if (!requestFullscreen) return false;
+
+        try {
+            const result = requestFullscreen.call(target);
+            if (result && typeof result.catch === 'function') {
+                result.catch(function(error) {
+                    console.warn('Fullscreen request warning:', error);
+                });
+            }
+            return true;
+        } catch (error) {
+            console.warn('Fullscreen request warning:', error);
+            return false;
+        }
+    }
+
+    function requestVideoFullscreen(mediaElement) {
+        if (!mediaElement) return false;
+
+        if (typeof mediaElement.webkitEnterFullscreen === 'function') {
+            try {
+                mediaElement.webkitEnterFullscreen();
+                return true;
+            } catch (error) {
+                console.warn('Video fullscreen request warning:', error);
+            }
+        }
+
+        if (typeof mediaElement.webkitEnterFullScreen === 'function') {
+            try {
+                mediaElement.webkitEnterFullScreen();
+                return true;
+            } catch (error) {
+                console.warn('Video fullscreen request warning:', error);
+            }
+        }
+
+        if (requestElementFullscreen(mediaElement)) return true;
+
+        return false;
+    }
+
+    function showFullscreenHint(message) {
+        if (!fullscreenBtn) return;
+        fullscreenBtn.textContent = message;
+        setTimeout(function() {
+            fullscreenBtn.textContent = '전체화면 보기';
+        }, 1800);
+    }
+
+    function isMobileFullscreenLayout() {
+        return window.matchMedia('(max-width: 760px), ((max-height: 520px) and (orientation: landscape))').matches;
+    }
+
+    function enterAppFullscreen() {
+        if (!playerContainer) return false;
+        playerContainer.classList.add('app-fullscreen');
+        document.body.classList.add('app-fullscreen-active');
+        setTimeout(function() {
+            window.dispatchEvent(new Event('resize'));
+        }, 50);
+        return true;
+    }
+
+    function exitAppFullscreen() {
+        if (!playerContainer) return;
+        playerContainer.classList.remove('app-fullscreen');
+        document.body.classList.remove('app-fullscreen-active');
+        setTimeout(function() {
+            window.dispatchEvent(new Event('resize'));
+        }, 50);
+    }
+
+    function suppressAppFullscreenPlayerTap(event) {
+        if (!playerContainer || !playerContainer.classList.contains('app-fullscreen')) return;
+        if (event.target && event.target.closest && event.target.closest('#exit-fullscreen-btn')) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    function enterFullscreen() {
+        const mediaElement = getMediaElement();
+        const isMobileLayout = isMobileFullscreenLayout();
+
+        if (isMobileLayout && mediaElement && enterAppFullscreen()) {
+            return;
+        }
+
+        if (!mediaElement && isMobileLayout) {
+            showFullscreenHint('방송 보기 후 가능');
+            return;
+        }
+
+        if (requestElementFullscreen(playerContainer)) {
+            return;
+        }
+
+        if (requestVideoFullscreen(mediaElement)) {
+            return;
+        }
+
+        if (requestElementFullscreen(document.documentElement)) {
+            return;
+        }
+
+        showFullscreenHint('전체화면 미지원');
+    }
+
+    function exitFullscreen() {
+        exitAppFullscreen();
+
+        const exit =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.msExitFullscreen;
+
+        if (exit) {
+            exit.call(document);
+        }
+    }
+
+    function setMobileTab(tabName) {
+        if (!isChatVisible && tabName === 'chat') return;
+
+        const showChat = tabName === 'chat';
+
+        if (contentGrid) {
+            contentGrid.classList.toggle('show-monitor', !showChat);
+            contentGrid.classList.toggle('show-chat', showChat);
+        }
+
+        if (monitorTab) monitorTab.classList.toggle('active', !showChat);
+        if (chatTab) chatTab.classList.toggle('active', showChat);
+
+        setTimeout(function() {
+            window.dispatchEvent(new Event('resize'));
+        }, 310);
+    }
+
+    function updateChatVisibility() {
+        if (contentGrid) contentGrid.classList.toggle('chat-hidden', !isChatVisible);
+        if (chatSection) chatSection.classList.toggle('hidden', !isChatVisible);
+
+        if (chatToggleBtn) {
+            chatToggleBtn.textContent = isChatVisible ? '채팅창 숨기기' : '채팅창 보이기';
+            chatToggleBtn.setAttribute('aria-expanded', isChatVisible ? 'true' : 'false');
+        }
+
+        if (!isChatVisible) {
+            setMobileTab('monitor');
+            if (chatTab) {
+                chatTab.disabled = true;
+                chatTab.setAttribute('aria-disabled', 'true');
+            }
+        } else if (chatTab) {
+            chatTab.disabled = false;
+            chatTab.removeAttribute('aria-disabled');
+        }
+
+        setTimeout(function() {
+            window.dispatchEvent(new Event('resize'));
+        }, 310);
+    }
+
+    function toggleChat() {
+        isChatVisible = !isChatVisible;
+        updateChatVisibility();
+    }
+
+    function startVideoFrameMetadataTracking() {
+        const mediaElement = player && typeof player.getMediaElement === 'function'
+            ? player.getMediaElement()
+            : null;
+
+        stopVideoFrameMetadataTracking();
+        latestFrameMetadata = null;
+
+        if (!mediaElement || typeof mediaElement.requestVideoFrameCallback !== 'function') return;
+
+        const onVideoFrame = function(now, metadata) {
+            latestFrameMetadata = {
+                callbackTime: now,
+                captureTime: metadata.captureTime,
+                expectedDisplayTime: metadata.expectedDisplayTime,
+                presentationTime: metadata.presentationTime,
+                receiveTime: metadata.receiveTime,
+                rtpTimestamp: metadata.rtpTimestamp,
+                mediaTime: metadata.mediaTime,
+                presentedFrames: metadata.presentedFrames
+            };
+            videoFrameCallbackId = mediaElement.requestVideoFrameCallback(onVideoFrame);
+        };
+
+        videoFrameCallbackId = mediaElement.requestVideoFrameCallback(onVideoFrame);
+    }
+
+    function stopVideoFrameMetadataTracking() {
+        const mediaElement = player && typeof player.getMediaElement === 'function'
+            ? player.getMediaElement()
+            : null;
+
+        if (
+            mediaElement &&
+            videoFrameCallbackId !== null &&
+            typeof mediaElement.cancelVideoFrameCallback === 'function'
+        ) {
+            mediaElement.cancelVideoFrameCallback(videoFrameCallbackId);
+        }
+
+        videoFrameCallbackId = null;
+    }
+
+    function formatLatencyMs(latencyMs) {
+        if (!Number.isFinite(latencyMs) || latencyMs < 0) return null;
+        return `${(latencyMs / 1000).toFixed(2)}초`;
+    }
+
+    function checksum8(value) {
+        return (
+            (value & 0xff) ^
+            ((value >>> 8) & 0xff) ^
+            ((value >>> 16) & 0xff) ^
+            ((value >>> 24) & 0xff)
+        ) & 0xff;
+    }
+
+    function resolveTimestampLow32(timestampLow32) {
+        const now = Date.now();
+        const nowLow32 = now >>> 0;
+        let diff = (nowLow32 - timestampLow32) | 0;
+
+        if (diff < 0) diff += 0x100000000;
+        return now - diff;
+    }
+
+    function sampleCellLuma(imageData, cellIndex, cellWidth, cellHeight) {
+        const x = Math.max(0, Math.min(imageData.width - 1, Math.floor((cellIndex + 0.5) * cellWidth)));
+        const y = Math.max(0, Math.min(imageData.height - 1, Math.floor(cellHeight / 2)));
+        const offset = ((y * imageData.width) + x) * 4;
+        const r = imageData.data[offset];
+        const g = imageData.data[offset + 1];
+        const b = imageData.data[offset + 2];
+        return (r * 0.299) + (g * 0.587) + (b * 0.114);
+    }
+
+    function readLatencyPattern(mediaElement) {
+        latestPatternLatencyMs = null;
+
+        if (!mediaElement || !mediaElement.videoWidth || !mediaElement.videoHeight) {
+            latestPatternReadStatus = '패턴 없음';
+            return;
+        }
+
+        if (!latencyPatternCanvas) {
+            latencyPatternCanvas = document.createElement('canvas');
+            latencyPatternCtx = latencyPatternCanvas.getContext('2d', { willReadFrequently: true });
+        }
+
+        const scale = mediaElement.videoWidth / 1280;
+        const patternWidth = Math.max(44, Math.round(440 * scale));
+        const patternHeight = Math.max(4, Math.round(24 * scale));
+        const cellWidth = patternWidth / 44;
+        const cellHeight = patternHeight;
+
+        latencyPatternCanvas.width = patternWidth;
+        latencyPatternCanvas.height = patternHeight;
+
+        try {
+            latencyPatternCtx.drawImage(
+                mediaElement,
+                0,
+                0,
+                patternWidth,
+                patternHeight,
+                0,
+                0,
+                patternWidth,
+                patternHeight
+            );
+
+            const imageData = latencyPatternCtx.getImageData(0, 0, patternWidth, patternHeight);
+            const marker0 = sampleCellLuma(imageData, 0, cellWidth, cellHeight);
+            const marker1 = sampleCellLuma(imageData, 1, cellWidth, cellHeight);
+            const marker2 = sampleCellLuma(imageData, 2, cellWidth, cellHeight);
+            const marker3 = sampleCellLuma(imageData, 3, cellWidth, cellHeight);
+
+            if (!(marker0 > 80 && marker1 < 80 && marker2 > 80 && marker3 < 80)) {
+                latestPatternReadStatus = '패턴 없음';
+                return;
+            }
+
+            let timestampLow32 = 0;
+            for (let i = 0; i < 32; i += 1) {
+                const luma = sampleCellLuma(imageData, 4 + i, cellWidth, cellHeight);
+                timestampLow32 = ((timestampLow32 << 1) | (luma > 128 ? 1 : 0)) >>> 0;
+            }
+
+            let receivedChecksum = 0;
+            for (let i = 0; i < 8; i += 1) {
+                const luma = sampleCellLuma(imageData, 36 + i, cellWidth, cellHeight);
+                receivedChecksum = ((receivedChecksum << 1) | (luma > 128 ? 1 : 0)) & 0xff;
+            }
+
+            if (checksum8(timestampLow32) !== receivedChecksum) {
+                latestPatternReadStatus = '인식 실패';
+                return;
+            }
+
+            const capturedAtMs = resolveTimestampLow32(timestampLow32);
+            const latencyMs = Date.now() - capturedAtMs;
+
+            if (!Number.isFinite(latencyMs) || latencyMs < 0 || latencyMs > 30000) {
+                latestPatternReadStatus = '인식 실패';
+                return;
+            }
+
+            latestPatternLatencyMs = latencyMs;
+            latestPatternReadStatus = 'ok';
+        } catch (error) {
+            latestPatternReadStatus = '캡처 불가';
+        }
+    }
+
+    function getFrameMetadataLatencyLabel(mediaElement) {
+        readLatencyPattern(mediaElement);
+
+        if (latestPatternLatencyMs !== null) {
+            return formatLatencyMs(latestPatternLatencyMs) || '인식 실패';
+        }
+
+        if (latestPatternReadStatus !== 'ok' && latestPatternReadStatus !== '패턴 없음') {
+            return latestPatternReadStatus;
+        }
+
+        if (!mediaElement) return '프레임 정보 없음';
+        if (typeof mediaElement.requestVideoFrameCallback !== 'function') return '프레임 정보 없음';
+        if (!latestFrameMetadata) return '프레임 정보 없음';
+
+        const captureTime = latestFrameMetadata.captureTime;
+        const expectedDisplayTime = latestFrameMetadata.expectedDisplayTime;
+        const callbackTime = latestFrameMetadata.callbackTime;
+
+        if (Number.isFinite(captureTime) && Number.isFinite(expectedDisplayTime)) {
+            return formatLatencyMs(expectedDisplayTime - captureTime) || '프레임 정보 없음';
+        }
+
+        if (Number.isFinite(captureTime) && Number.isFinite(callbackTime)) {
+            return formatLatencyMs(callbackTime - captureTime) || '프레임 정보 없음';
+        }
+
+        return '프레임 정보 없음';
+    }
+
+    function updateStreamInfoOverlay() {
+        const mediaElement = player && typeof player.getMediaElement === 'function'
+            ? player.getMediaElement()
+            : null;
+
+        if (streamResolution) {
+            streamResolution.textContent = mediaElement && mediaElement.videoWidth && mediaElement.videoHeight
+                ? `${mediaElement.videoWidth}x${mediaElement.videoHeight}`
+                : '-';
+        }
+
+        if (streamLatency) streamLatency.textContent = getFrameMetadataLatencyLabel(mediaElement);
+    }
+
+    function startStreamInfoUpdates() {
+        if (streamInfoTimer) return;
+        updateStreamInfoOverlay();
+        streamInfoTimer = setInterval(updateStreamInfoOverlay, 1000);
+    }
+
+
+    window.addEventListener('beforeunload', function() {
+        clearReconnectTimer();
+        clearStartupWatchTimer();
+        stopVideoFrameMetadataTracking();
+        if (streamInfoTimer) clearInterval(streamInfoTimer);
+    });
+
+    updateModeUi('video');
+    updateChatVisibility();
+    if (fullscreenBtn) fullscreenBtn.addEventListener('click', enterFullscreen);
+    if (exitFullscreenBtn) exitFullscreenBtn.addEventListener('click', exitFullscreen);
+    if (playerContainer) {
+        ['pointerdown', 'touchstart', 'click', 'dblclick'].forEach(function(eventName) {
+            playerContainer.addEventListener(eventName, suppressAppFullscreenPlayerTap, { capture: true, passive: false });
+        });
+    }
+    startStreamInfoUpdates();
+</script>
+</body>
+</html>

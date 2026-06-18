@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{SERVICE_NAME}} Admin</title>
+  <link rel="stylesheet" href="/public/onair.css">
+</head>
+<body>
+  <main class="app-shell admin-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ADMIN</p>
+        <h1>{{SERVICE_NAME}}</h1>
+      </div>
+      <span class="live-badge" id="adminStatus">확인 중</span>
+    </header>
+
+    <section class="admin-grid">
+      <article class="admin-card">
+        <span class="label">ONAIR 상태</span>
+        <strong id="serviceStatus">-</strong>
+      </article>
+      <article class="admin-card">
+        <span class="label">OME 상태</span>
+        <strong id="omeStatus">-</strong>
+      </article>
+      <article class="admin-card">
+        <span class="label">LL-HLS playlist</span>
+        <strong id="playlistStatus">-</strong>
+      </article>
+      <article class="admin-card">
+        <span class="label">OBS 입력 추정</span>
+        <strong id="obsStatus">-</strong>
+      </article>
+    </section>
+
+    <section class="admin-card detail-card">
+      <span class="label">상세 정보</span>
+      <pre id="statusJson">불러오는 중...</pre>
+    </section>
+
+    <section class="admin-card detail-card">
+      <span class="label">최근 오류 로그</span>
+      <pre id="recentLogs">불러오는 중...</pre>
+    </section>
+  </main>
+
+  <script>
+    window.ONAIR_CONFIG = {{CLIENT_CONFIG_JSON}};
+    window.ONAIR_ADMIN_TOKEN = {{ADMIN_TOKEN_JSON}};
+  </script>
+  <script src="/public/admin.js" defer></script>
+</body>
+</html>

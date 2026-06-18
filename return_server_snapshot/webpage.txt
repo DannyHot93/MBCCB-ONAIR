@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBC충북 Return PGM Live</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <script src="https://cdn.jsdelivr.net/npm/ovenplayer/dist/ovenplayer.js"></script>
+    <style>
+        body { margin: 0; padding: 0; background-color: #0f0f0f; color: #ffffff; font-family: 'Pretendard', sans-serif; }
+        .main-wrapper {
+            display: flex; flex-wrap: wrap; max-width: 1400px; margin: 0 auto; gap: 20px; padding: 20px; box-sizing: border-box;
+        }
+        /* 영상 영역 */
+        .video-section { flex: 2; min-width: 350px; }
+        h1 { font-size: 1.6rem; color: #ff4d4d; letter-spacing: 0.5px; margin-bottom: 15px; font-weight: 700; }
+        #player { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        /* 채팅 영역 */
+        .chat-section { 
+            flex: 1; min-width: 350px; 
+            background: #1e1e1e; border-radius: 12px; overflow: hidden;
+            padding: 10px; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        /* Minnit Chat 스타일 조정 */
+        .minnit-chat-sembed { margin-bottom: 10px; }
+        .powered-by-minnit { font-size: 0.7rem; color: #555; text-align: center; margin-top: 5px; }
+        .powered-by-minnit a { color: #555; text-decoration: none; }
+
+        @media (max-width: 1000px) {
+            .main-wrapper { flex-direction: column; }
+            .video-section, .chat-section { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="video-section">
+            <h1>MBC충북 Return PGM 스트리밍</h1>
+            <div id="player">
+        </div>
+
+        <div class="chat-section">
+            <script src="https://minnit.chat/js/embed.js?c=1772345192" defer></script>
+            <span style="display: block;" class="minnit-chat-sembed" 
+                  data-chatname="https://organizations.minnit.chat/290549116073723/c/Main?embed" 
+                  data-style="width:100%; height:600px;" 
+                  data-version="1.55">Chat</span>
+            <p class="powered-by-minnit">
+                <a href="https://minnit.chat" target="_blank">Group chat provided by Minnit</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const player = OvenPlayer.create('player', {
+            autoStart: true, 
+            controls: true, 
+            showBigPlayButton: true, 
+            lowLatency: true, 
+            sources: [{
+                label: '720p HD',
+                type: 'webrtc',
+                file: 'ws://221.160.132.103:3333/app/stream_o'
+            }]
+        });
+    </script>
+</body>
+</html>

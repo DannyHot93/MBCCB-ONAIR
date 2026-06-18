@@ -1,0 +1,14 @@
+{
+  "name": "mbccb-onair-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ONAIR mobile LL-HLS viewing service for MBCCB",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node ../tests/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
